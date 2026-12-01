@@ -322,7 +322,9 @@ $$("#nav a").forEach(a => a.onclick = () => {
   if (a.dataset.p === "picture") loadPicture();
 });
 
+let lastEdit = 0;                       // when you last changed something on this page
 async function set(key, value) {
+  lastEdit = Date.now();
   S.cfg[key] = value; syncAll();
   const cfg = await api().set(key, value);
   if (cfg && typeof cfg === "object") { S.cfg = cfg; syncAll(); }    // e.g. 4K out switches 60 fps back to 30
@@ -340,7 +342,7 @@ function bind() {
     } else if (el.type === "checkbox") {
       el.onchange = () => set(key, el.checked);
     } else if (el.type === "range") {
-      el.oninput = () => { S.cfg[key] = Number(el.value); showVal(el); api().set(key, Number(el.value)); };
+      el.oninput = () => { lastEdit = Date.now(); S.cfg[key] = Number(el.value); showVal(el); api().set(key, Number(el.value)); };
     } else if (el.tagName === "SELECT") {
       el.onchange = () => set(key, el.value);
     } else if (el.dataset.type === "text") {
@@ -558,6 +560,15 @@ async function poll() {
     if (st.update) $("#updhelp").textContent = st.update.startsWith("failed") ? "Update " + st.update : st.update[0].toUpperCase() + st.update.slice(1) + "...";
     $("#mehelp").textContent = !st.faces ? "Look at the camera and press This is me (do it 3-4 times: straight, a bit left, a bit right)."
       : `${st.faces} look${st.faces > 1 ? "s" : ""} saved` + (st.others ? `, ${st.others} other face${st.others > 1 ? "s" : ""} learned` : "") + (st.face_found === true ? " · following you" : st.face_found === false ? " · can't see you, holding still" : "");
+    // a setting changed outside this page (hand sign, keybind, tray): re-read them all
+    if (st.rev !== undefined && st.rev !== S.rev) {
+      const first = S.rev === undefined;
+      S.rev = st.rev;
+      if (!first && Date.now() - lastEdit > 1500 && !recording) {
+        const cfg = await api().get_cfg();
+        if (cfg && typeof cfg === "object") { S.cfg = cfg; syncAll(); renderPositions(); renderGestures(); renderKeys(); }
+      }
+    }
     if (Math.abs((S.cfg.zoom || 1) - st.zoom) > 0.001) { S.cfg.zoom = st.zoom; syncAll(); }
     if (JSON.stringify(S.cfg.positions) !== JSON.stringify(st.positions)) { S.cfg.positions = st.positions; renderPositions(); }
   } catch (e) {}

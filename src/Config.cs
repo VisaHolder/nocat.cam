@@ -93,8 +93,14 @@ public sealed class Config
         if (vcam_size is "3840x2160" or "2560x1440") fps = 30;               // the camera does 60 only up to 1080p
     }
 
+    /// <summary>Goes up on every save, so an open settings window can tell something changed elsewhere
+    /// (a hand sign, a keybind, the tray) and re-read the settings.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public int Rev => _rev;
+    int _rev;
+
     public void Save()
     {
+        Interlocked.Increment(ref _rev);
         lock (Gate)
         {
             Directory.CreateDirectory(Dir);

@@ -118,6 +118,7 @@ public sealed class Bridge
         var c = _app.Cfg;
         switch (name)
         {
+            case "get_cfg": return c.ToJson();
             case "get_state":
                 return new JsonObject
                 {
@@ -141,6 +142,7 @@ public sealed class Bridge
                     ["tracking"] = _app.TrackingOn,
                     ["asleep"] = _app.Asleep,
                     ["zoom"] = c.zoom,
+                    ["rev"] = c.Rev,
                     ["faces"] = c.Locked(() => c.me_faces.Count),
                     ["brb"] = _app.Brb,
                     ["others"] = c.Locked(() => c.not_me_faces.Count),
